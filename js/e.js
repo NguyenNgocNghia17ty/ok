@@ -38,3 +38,8 @@ A.placeadm=()=>{
 window.addEventListener('message',ev=>{if(ev.source!==window||!ev.data||ev.data.type!=='COOBE_EXT_ITEMS'||!isAdmin())return;
  const payload='COOBEORDER1:'+btoa(unescape(encodeURIComponent(JSON.stringify(ev.data.items||[]))));if(importExt(payload))window.postMessage({type:'COOBE_EXT_ACK',nonce:ev.data.nonce},location.origin)});
 let readyAdm=false;setInterval(()=>{if(isAdmin()&&allLoaded()&&!readyAdm){readyAdm=true;window.postMessage({type:'COOBE_PAGE_READY'},location.origin)}if(!me())readyAdm=false},1000);
+// Nạp thêm: thư viện Excel và phần lô hàng (f.js)
+(()=>{const st=document.createElement('style');st.textContent='tfoot td{font-weight:600;background:var(--brand2)}';document.head.append(st);
+ const add=(src,cb)=>{const s=document.createElement('script');s.src=src;s.onload=cb||null;s.onerror=cb||null;document.body.append(s)};
+ add('js/f.js?v=3',()=>{if(typeof rerender==='function'&&typeof me==='function'&&me())rerender()});
+ add('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',()=>{if(location.hash==='#nhap-excel'&&me())rerender()});})();
