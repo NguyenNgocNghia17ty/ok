@@ -29,8 +29,8 @@ service cloud.firestore {
       allow delete: if admin();
     }
     match /{c}/{id} {
-      allow read, create, update: if member() && c in ['orders','products','claims','rma','war','tasks'];
-      allow delete: if (admin() && c in ['orders','products','claims','rma','war','tasks']) || (member() && c == 'tasks');
+      allow read, create, update: if member() && c in ['orders','products','claims','rma','war','tasks','sp','kv','cs','mk'];
+      allow delete: if (admin() && c in ['orders','products','claims','rma','war','tasks','cs','mk']) || (member() && c in ['sp','kv','mk']) || (member() && c == 'tasks');
     }
     match /tpls/{id} { allow read: if member(); allow write: if admin(); }
     match /fund/{id} { allow read, create, update: if buyer(); allow delete: if admin(); }

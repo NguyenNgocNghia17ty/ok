@@ -109,6 +109,35 @@ div.bar>i{display:block;height:8px;background:var(--soft);border-radius:99px;ove
 div.bar>i>b{display:block;height:100%;background:var(--acc);border-radius:99px}
 div.bar>span:last-child{text-align:right}
 @media(max-width:760px){.sku{grid-template-columns:40px minmax(0,1fr) 110px}.sku .pr{display:block;grid-column:2}.kan{grid-template-columns:repeat(4,85vw)}.top .rate{display:none}.top form{min-width:0}.top form input{min-width:0}.ihead h3{flex-basis:100%}.ph{flex-wrap:wrap}}
+
+/* ---- giao diện v2 ---- */
+body{background:radial-gradient(1200px 500px at 100% -10%,light-dark(#e6f2f2,#10201f),transparent),var(--bg)}
+.card{border-radius:16px}.kpi{position:relative;overflow:hidden;border-radius:16px;transition:transform .15s,box-shadow .15s}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--brand);opacity:.7}.kpi.hot::before{background:var(--acc);opacity:1}
+a.kpi[href]:hover{transform:translateY(-2px);box-shadow:0 8px 24px #0001}
+.side{background:linear-gradient(180deg,#0f2a2c,#0b2022)}.side h4{text-transform:uppercase;font-size:10.5px;letter-spacing:.08em}
+.ph h1{letter-spacing:-.01em}th{position:sticky;top:0;background:var(--card);z-index:1}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.filters input{flex:1 1 260px;max-width:420px}.filters select{flex:0 1 190px}
+.ch{display:inline-block;padding:1px 8px;border-radius:6px;font-size:12px;font-weight:700;background:var(--soft);color:var(--mute);white-space:nowrap}
+.ch-shopee{background:#fff0ea;color:#ee4d2d}.ch-tiktokshop{background:#111;color:#fff}.ch-pos{background:#e8f2ff;color:#1a5fd0}.ch-lazada{background:#eef0ff;color:#2a3bd6}
+.note{background:light-dark(#fff8e1,#3a3010);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:14px}
+.warn{border-left:4px solid var(--acc);background:light-dark(#fff6f2,#2a1a14)}
+.bad{color:var(--bad);font-weight:700}
+.scan{border:2px dashed var(--brand);background:light-dark(#f2fafa,#122224)}
+.checkit{display:flex;gap:14px;align-items:center;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-weight:500;cursor:pointer}
+.checkit input{width:24px;height:24px;flex:none}.checkit:has(input:checked){background:light-dark(#e4f6ec,#11301d);border-color:var(--ok)}
+.checkit .qty{font-size:26px;font-weight:800;color:var(--acc);min-width:44px;text-align:center}
+.carrier .big{font-size:30px;font-weight:800;color:var(--acc)}.carrier.done .big{color:var(--ok)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--sh);display:flex;flex-direction:column}
+.pcard img,.pcard .noimg{width:100%;aspect-ratio:1;object-fit:cover;background:var(--soft)}.pcard .noimg{display:grid;place-items:center;color:var(--mute);font-weight:800}
+.pcard .pb{padding:10px 12px}.pcard .pn{font-weight:600;font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px;margin-bottom:12px}
+.mem{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px}
+.av{width:40px;height:40px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+details summary{cursor:pointer}
+.steps div{font-size:11.5px}
 </style>
 <div class="toasts" id="toasts"></div>
 <div id="modal"></div>
@@ -117,6 +146,8 @@ div.bar>span:last-child{text-align:right}
 <script src="js/ops.js?v=20"></script>
 <script src="js/fin.js?v=20"></script>
 <script src="js/sapo.js?v=20"></script>
+<script src="js/sales.js?v=21"></script>
+<script src="js/team.js?v=21"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 <script>boot()</script>
 </body>
