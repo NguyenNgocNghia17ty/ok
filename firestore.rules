@@ -2,96 +2,52 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signed() { return request.auth != null; }
-    function uref() { return /databases/$(database)/documents/users/$(request.auth.uid); }
-    function role() {
-      return signed() && exists(uref()) && get(uref()).data.get('locked', false) != true
-        ? get(uref()).data.role : 'none';
-    }
-    function admin() { return role() == 'admin'; }
-    function staff() { return role() == 'admin' || role() == 'mua'; }
-    function member() { return role() != 'none'; }
-    function mine() { return signed() && resource.data.userId == request.auth.uid; }
-    function mineNew() { return signed() && request.resource.data.userId == request.auth.uid; }
-    function only(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function hasMe() { return signed() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function member() { return hasMe() && me().role in ['admin','mua','kho','mkt'] && me().get('locked', false) != true; }
+    function admin() { return member() && me().role == 'admin'; }
+    function buyer() { return member() && me().role in ['admin','mua']; }
 
-    match /meta/{d} {
+    match /meta/setup {
       allow read: if true;
-      allow create: if admin() || (d == 'setup' && signed() && !exists(/databases/$(database)/documents/meta/setup)
-                        && get(uref()).data.role == 'admin');
-      allow update, delete: if admin();
+      allow create: if signed() && !exists(/databases/$(database)/documents/meta/setup)
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
-
-    match /users/{u} {
-      allow read: if signed() && (u == request.auth.uid || staff());
-      allow create: if signed() && u == request.auth.uid && request.resource.data.balance == 0 && request.resource.data.spent == 0
-                    && (request.resource.data.role == 'khach'
-                        || (request.resource.data.role == 'admin' && !exists(/databases/$(database)/documents/meta/setup)))
-                 || admin();
+    match /meta/main {
+      allow read: if signed();
+      allow write: if admin() || (signed() && !exists(/databases/$(database)/documents/meta/setup));
+    }
+    match /users/{id} {
+      allow read: if member() || (signed() && request.auth.uid == id);
+      allow create: if admin()
+        || (signed() && request.auth.uid == id && request.resource.data.role == 'admin'
+            && !exists(/databases/$(database)/documents/meta/setup));
       allow update: if admin()
-                    || (u == request.auth.uid && member()
-                        && only(['name', 'email', 'phone', 'wh', 'rating', 'balance'])
-                        && request.resource.data.balance <= resource.data.balance);
+        || (member() && request.auth.uid == id
+            && request.resource.data.role == resource.data.role
+            && request.resource.data.get('locked', false) == resource.data.get('locked', false));
       allow delete: if admin();
     }
-
-    match /cart/{id} {
-      allow read: if mine() || staff();
-      allow create: if mineNew() && member();
-      allow update: if mine() && mineNew();
-      allow delete: if mine() || admin();
+    match /{c}/{id} {
+      allow read, create, update: if member() && c in ['orders','products','claims','rma','war','tasks'];
+      allow delete: if (admin() && c in ['orders','products','claims','rma','war','tasks']) || (member() && c == 'tasks');
     }
-
-    match /addr/{id} {
-      allow read: if mine() || staff();
-      allow create: if mineNew() && member();
-      allow update: if mine() && mineNew();
-      allow delete: if mine() || admin();
-    }
-
-    match /orders/{id} {
-      allow read: if mine() || staff();
-      allow create: if mineNew() && member() && request.resource.data.status in [0, 1]
-                    && request.resource.data.weight == null && request.resource.data.cnShip == null;
-      allow update: if staff()
-                    || (mine() && mineNew() && only(['status', 'hist', 'msgs', 'paid', 'vnShip', 'dAddr'])
-                        && request.resource.data.status in [0, 1, 8, 11, 12]);
+    match /tpls/{id} { allow read: if member(); allow write: if admin(); }
+    match /fund/{id} { allow read, create, update: if buyer(); allow delete: if admin(); }
+    match /cash/{id} { allow read, write: if admin(); }
+    match /settle/{id} { allow read, write: if admin(); }
+    match /pnl/{id} { allow read, write: if admin(); }
+    match /ts/{id} {
+      allow read: if admin() || (member() && resource.data.userId == request.auth.uid);
+      allow create: if admin() || (member() && request.resource.data.userId == request.auth.uid);
+      allow update: if admin() || (member() && resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid);
       allow delete: if admin();
     }
-
-    match /txns/{id} {
-      allow read: if mine() || staff();
-      allow create: if admin() || (mineNew() && member() && request.resource.data.amount < 0);
-      allow update, delete: if admin();
-    }
-
-    match /reqs/{id} {
-      allow read: if mine() || staff();
-      allow create: if mineNew() && member() && request.resource.data.status == 'cho';
-      allow update, delete: if admin();
-    }
-
-    match /complaints/{id} {
-      allow read: if mine() || staff();
-      allow create: if mineNew() && member() && request.resource.data.status == 'Mới';
-      allow update, delete: if admin();
-    }
-
-    match /deliveries/{id} {
-      allow read: if mine() || staff();
-      allow create: if mineNew() && member();
-      allow update, delete: if staff();
-    }
-
     match /notifs/{id} {
-      allow read: if mine() || (staff() && resource.data.userId == 'role:' + role());
+      allow read: if admin() || (member() && (resource.data.userId == request.auth.uid || resource.data.userId == 'role:' + me().role));
       allow create: if member();
-      allow update: if (mine() || (staff() && resource.data.userId == 'role:' + role())) && only(['read']);
-      allow delete: if mine() || admin();
-    }
-
-    match /fund/{id} {
-      allow read, create: if staff();
-      allow update, delete: if admin();
+      allow update: if admin() || (member() && (resource.data.userId == request.auth.uid || resource.data.userId == 'role:' + me().role));
+      allow delete: if admin();
     }
   }
 }
