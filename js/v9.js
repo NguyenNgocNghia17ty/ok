@@ -85,3 +85,10 @@ A.qt_tab=e=>{qtTab=e.dataset.v;rerender()};
   ${canc.length?`<p class="small" style="margin:8px 0 0">Đã trừ khỏi PO: ${canc.map(i=>esc(i.variant||i.title||'')+' −'+i.cancel).join(', ')}</p>`:''}</div>`;
   return h+card};
  const C=PAGES['can-mua'],RC=C.render;C.render=a=>RC(a).replace(/<button class="btn s" data-act="po_xls" data-id="([^"]+)">Excel<\/button>/g,'$&<button class="btn s" data-act="rf_new" data-id="$1">↩ Hoàn tiền</button>')})();
+
+/* ---------- menu bên trái dạng "accordion": mở mục này thì thu gọn mục khác ---------- */
+(()=>{let lastPg=null;const NH=navHTML;
+ navHTML=function(){const pg=(location.hash.slice(1)||'tong-quan').split('~')[0];if(pg!==lastPg){lastPg=pg;local.navOpen={}}return NH()};
+ A.navg=e=>{const gi=e.dataset.v,was=e.classList.contains('open');local.navOpen={};
+  document.querySelectorAll('.side .nv.par').forEach(b=>{const k=b.dataset.v;local.navOpen[k]=false;b.classList.remove('open');b.nextElementSibling&&b.nextElementSibling.classList.remove('open')});
+  local.navOpen[gi]=!was;if(!was){e.classList.add('open');e.nextElementSibling.classList.add('open')}saveLocal()}})();
