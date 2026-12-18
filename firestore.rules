@@ -7,6 +7,10 @@ service cloud.firestore {
     function member() { return hasMe() && me().role in ['admin','mua','kho','mkt'] && me().get('locked', false) != true; }
     function admin() { return member() && me().role == 'admin'; }
     function buyer() { return member() && me().role in ['admin','mua']; }
+    function ops() { return member() && me().role in ['admin','mua','kho']; }
+    function hm(v) { return v is string && v.size() <= 5; }
+    // dữ liệu Sapo mà nhân viên (không phải quản trị) được đọc
+    function spPublic(ds) { return ds in ['orders','prods','rets','agg','lock','tt']; }
 
     match /meta/setup {
       allow read: if true;
@@ -14,9 +18,11 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
     match /meta/main {
-      allow read: if signed();
+      allow read: if member();
       allow write: if admin() || (signed() && !exists(/databases/$(database)/documents/meta/setup));
     }
+
+    // hồ sơ nhân sự: tự sửa được tên, SĐT, cờ đổi mật khẩu; lương nằm ở /luong
     match /users/{id} {
       allow read: if member() || (signed() && request.auth.uid == id);
       allow create: if admin()
@@ -24,30 +30,85 @@ service cloud.firestore {
             && !exists(/databases/$(database)/documents/meta/setup));
       allow update: if admin()
         || (member() && request.auth.uid == id
-            && request.resource.data.role == resource.data.role
-            && request.resource.data.get('locked', false) == resource.data.get('locked', false));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone','mustPwd'])
+            && request.resource.data.get('mustPwd', false) == false);
       allow delete: if admin();
     }
-    match /{c}/{id} {
-      allow read, create, update: if member() && c in ['orders','products','claims','rma','war','tasks','sp','kv','cs','mk'];
-      allow delete: if (admin() && c in ['orders','products','claims','rma','war','tasks','cs','mk']) || (member() && c in ['sp','kv','mk']) || (member() && c == 'tasks');
+    match /luong/{id} {
+      allow read: if admin() || (member() && request.auth.uid == id);
+      allow write: if admin();
     }
+
+    // đơn nhập, sản phẩm: quản trị, người mua, kho
+    match /orders/{id} { allow read: if member(); allow create, update: if ops(); allow delete: if admin(); }
+    match /products/{id} { allow read: if member(); allow create, update: if ops(); allow delete: if admin(); }
+    match /claims/{id} { allow read: if member(); allow create, update: if ops(); allow delete: if admin(); }
+    match /rma/{id} { allow read, create, update: if member(); allow delete: if admin(); }
+    match /war/{id} { allow read, create, update: if member(); allow delete: if admin(); }
+    match /kv/{id} { allow read, create, update: if member(); allow delete: if admin(); }
+    match /cs/{id} { allow read, create, update: if member(); allow delete: if admin(); }
+    match /tasks/{id} {
+      allow read, create, update: if member();
+      allow delete: if admin() || (member() && resource.data.get('by', '') == request.auth.uid);
+    }
+    // marketing / mẫu tin / KOC… ; yêu cầu thanh toán (kind == 'pay') chỉ quản trị + người mua
+    match /mk/{id} {
+      allow read: if buyer() || (member() && resource.data.get('kind', '') != 'pay');
+      allow create: if member() && (request.resource.data.get('kind', '') != 'pay' || buyer());
+      allow update: if member() && resource.data.get('kind', '') != 'pay' && request.resource.data.get('kind', '') != 'pay' || buyer();
+      allow delete: if admin() || (member() && resource.data.get('kind', '') != 'pay');
+    }
+    // dữ liệu Sapo: tài chính (sổ quỹ, báo cáo, khách hàng, NCC) chỉ quản trị
+    match /sp/{id} {
+      allow read: if admin() || (member() && spPublic(resource.data.ds));
+      allow create, update: if admin()
+        || (member() && me().role == 'kho' && spPublic(request.resource.data.ds) && request.resource.data.ds != 'tt')
+        || (member() && me().role == 'mkt' && request.resource.data.ds == 'tt');
+      allow delete: if admin() || (member() && me().role in ['kho','mkt'] && spPublic(resource.data.ds));
+    }
+
     match /tpls/{id} { allow read: if member(); allow write: if admin(); }
-    match /fund/{id} { allow read, create, update: if buyer(); allow delete: if admin(); }
+    // quỹ tệ: người mua chỉ sửa khoản mình ghi, hoặc xác nhận khoản hoàn tiền
+    match /fund/{id} {
+      allow read: if buyer();
+      allow create: if buyer() && request.resource.data.by == request.auth.uid;
+      allow update: if admin() || (buyer() && resource.data.get('void', false) != true
+        && (resource.data.get('by', '') == request.auth.uid || resource.data.get('rf', null) != null));
+      allow delete: if admin();
+    }
     match /cash/{id} { allow read, write: if admin(); }
     match /settle/{id} { allow read, write: if admin(); }
     match /pnl/{id} { allow read, write: if admin(); }
+    // chấm công: nhân viên chỉ tạo ca của mình và điền giờ ra một lần
     match /ts/{id} {
       allow read: if admin() || (member() && resource.data.userId == request.auth.uid);
-      allow create: if admin() || (member() && request.resource.data.userId == request.auth.uid);
-      allow update: if admin() || (member() && resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid);
+      allow create: if admin() || (member() && request.resource.data.userId == request.auth.uid
+        && request.resource.data.date is string && request.resource.data.date.size() == 10
+        && hm(request.resource.data['in']) && request.resource.data.out == ''
+        && request.resource.data.get('brk', 0) == 0);
+      allow update: if admin() || (member() && resource.data.userId == request.auth.uid
+        && resource.data.out == '' && hm(request.resource.data.out)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['out']));
       allow delete: if admin();
     }
     match /notifs/{id} {
       allow read: if admin() || (member() && (resource.data.userId == request.auth.uid || resource.data.userId == 'role:' + me().role));
       allow create: if member();
-      allow update: if admin() || (member() && (resource.data.userId == request.auth.uid || resource.data.userId == 'role:' + me().role));
+      allow update: if admin() || (member() && (resource.data.userId == request.auth.uid || resource.data.userId == 'role:' + me().role)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read','readBy']));
       allow delete: if admin();
+    }
+    // nhật ký thay đổi: chỉ ghi thêm, không sửa / xoá
+    match /audit/{id} {
+      allow read: if admin();
+      allow create: if member() && request.resource.data.by == request.auth.uid;
+      allow update, delete: if false;
+    }
+    // thùng rác: giữ bản ghi bị xoá để khôi phục
+    match /trash/{id} {
+      allow read, delete: if admin();
+      allow create: if member() && request.resource.data.by == request.auth.uid;
+      allow update: if false;
     }
   }
 }
