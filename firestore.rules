@@ -10,7 +10,7 @@ service cloud.firestore {
     function ops() { return member() && me().role in ['admin','mua','kho']; }
     function hm(v) { return v is string && v.size() <= 5; }
     // dữ liệu Sapo mà nhân viên (không phải quản trị) được đọc
-    function spPublic(ds) { return ds in ['orders','prods','rets','agg','lock','tt']; }
+    function spPublic(ds) { return ds in ['orders','prods','rets','agg','lock','tt','kd']; }
 
     match /meta/setup {
       allow read: if true;
@@ -62,8 +62,8 @@ service cloud.firestore {
     match /sp/{id} {
       allow read: if admin() || (member() && spPublic(resource.data.ds));
       allow create, update: if admin()
-        || (member() && me().role == 'kho' && spPublic(request.resource.data.ds) && request.resource.data.ds != 'tt')
-        || (member() && me().role == 'mkt' && request.resource.data.ds == 'tt');
+        || (member() && me().role == 'kho' && spPublic(request.resource.data.ds) && !(request.resource.data.ds in ['tt','kd']))
+        || (member() && me().role == 'mkt' && request.resource.data.ds in ['tt','kd']);
       allow delete: if admin() || (member() && me().role in ['kho','mkt'] && spPublic(resource.data.ds));
     }
 
