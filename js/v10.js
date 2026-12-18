@@ -39,7 +39,9 @@ listen=function(c,key,q){parts[c]=parts[c]||{};const lk=c+':'+key;loaded[lk]=fal
   loaded[lk]=true;if(busy)pendSnap[c]=1;else setCol(c);if(c==='users'&&key==='me')checkMe();scheduleRender()},
   err=>{loaded[lk]=true;parts[c][key]=[];console.warn(c,err);scheduleRender()}))};
 (()=>{const o=checkMe;checkMe=function(){const before=roleNow;o();
- if(roleNow&&roleNow!=='none'&&roleNow!==before){listen('luong','x',roleNow==='admin'?DB.collection('luong'):DB.doc('luong/'+authUid))}}})();
+ if(roleNow&&roleNow!=='none'&&roleNow!==before){listen('luong','x',roleNow==='admin'?DB.collection('luong'):DB.doc('luong/'+authUid));
+  /* cài đặt chỉ đọc được sau khi đăng nhập: nghe lại meta/main */
+  unsubs.push(DB.doc('meta/main').onSnapshot(s=>{if(s.exists){const d=JSON.parse(JSON.stringify(s.data()));const m=Object.assign(defaults(),d.settings||{});if(busy)pendMeta=m;else{S.settings=m;synced.meta=JSON.stringify({settings:m})}}scheduleRender()},e=>console.warn(e)))}}})();
 
 /* so sánh dạng chuẩn hoá: thông báo theo nhóm không tính cờ "đã đọc" cục bộ */
 const keyOf=(c,it)=>{if(c==='users')return canon(roleNow==='admin'?it:stripPay(it));if(c==='notifs'&&roleNotif(it)){const o={...it};delete o.read;return canon(o)}return canon(it)};
