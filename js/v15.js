@@ -39,7 +39,7 @@ A.au_now=()=>{local.mktAuto=Date.now();saveLocal();runKw(ttKw(),'các từ khoá
 
 /* gõ tìm → 1,5 giây sau tự tìm (nếu dữ liệu đang có ít kết quả); Enter → luôn tìm mới */
 let _auT=null;
-const fewHits=(act,q)=>{q=q.toLowerCase();if(act==='ttq'){const F=ttF.p;return TTD().p.filter(x=>(F.title(x)+' '+F.shop(x)).toLowerCase().includes(q)).length<5}
+const fewHits=(act,q)=>{q=q.toLowerCase();if(act==='ttq'){const F=ttF.p;return TTD().p.filter(x=>qHit(q,F.title(x)+' '+F.shop(x),x._kw)).length<5}
  return KOCS().filter(x=>(x.h+' '+(x.name||'')+' '+(x.prods||[]).join(' ')).toLowerCase().includes(q)).length<5};
 document.addEventListener('input',ev=>{const e=ev.target;if(!e||!e.dataset)return;const act=e.dataset.act;if(act!=='ttq'&&act!=='kbq')return;
  if(act==='ttq'){ttQ=e.value;ttLim=60}else{kbQ=e.value}
@@ -78,10 +78,12 @@ setInterval(()=>{try{if(!document.querySelector('.autobar'))return;const k=auExt
 /* lọc sản phẩm ngoài ngành (Kalodata đôi khi trả về hàng mỹ phẩm, gia dụng…) */
 const GAMEV=['ban phim','phim co','keycap','key cap','switch','chuot','mouse','lot chuot','tai nghe','headphone','headset','earbud','gaming','game','tay cam','gamepad','controller','ke tay','hub','micro','webcam','loa ','den led','arm man hinh','gia do man','ban di','mousepad','pad chuot','keyboard','kit ban phim','mach ban phim','stabilizer','cap ban phim','cap xoan','day cap','phu kien may tinh','numpad','macro','esports','rapid trigger','hall effect'];
 let showOff=false;
-const inNiche=x=>{const t=' '+norm(ttF.p.title(x))+' ';return GAMEV.some(w=>t.includes(w))||(typeof coobeMatch==='function'&&!!coobeMatch(ttF.p.title(x)))};
-(()=>{const o=TTD;TTD=function(){const D=o.apply(this,arguments);if(showOff)return D;const k=D.p.length+'_'+(D.at||0);
+const inNiche=x=>{const t=' '+norm(ttF.p.title(x))+' ';if(GAMEV.some(w=>t.includes(w))||(typeof coobeMatch==='function'&&!!coobeMatch(ttF.p.title(x))))return true;
+ /* sản phẩm anh tự gõ tìm (VD "áo khoác kaki") luôn hiện, miễn tên sản phẩm thật sự khớp từ khoá đó */
+ const def=new Set(ttKw().map(k=>kwKey(k)));const tt=new Set(qTok(t));return (x._kw||[]).some(k=>{if(def.has(kwKey(k)))return false;const w=qTok(k);return w.length&&w.filter(a=>tt.has(a)).length>=Math.ceil(w.length*0.6)})};
+(()=>{const o=TTD;TTD=function(){const D=o.apply(this,arguments);if(showOff||(typeof ttQ==='string'&&ttQ.trim().length>=2&&location.hash.startsWith('#thi-truong')))return D;const k=D.p.length+'_'+(D.at||0);
  if(!window._nicheC||window._nicheC.k!==k){const p=D.p.filter(inNiche);window._nicheC={k,v:Object.assign({},D,{p,off:D.p.length-p.length})}}return window._nicheC.v}})();
 A.au_off=()=>{showOff=!showOff;window._nicheC=null;rerender()};
-(()=>{const P=PAGES['thi-truong'],R=P.render;P.render=a=>{let h=R(a);if(typeof h!=='string')return h;const D=TTD(),off=showOff?o0():D.off||0;
+(()=>{const P=PAGES['thi-truong'],R=P.render;P.render=a=>{let h=R(a);if(typeof h!=='string')return h;const D=TTD(),off=showOff?o0():(D.off||0);
  function o0(){return 0}
  if(off||showOff)h=h.replace('<div class="grid g4" style="margin-bottom:14px">',`<div class="small mute" style="margin:-4px 0 10px">${showOff?'Đang hiện cả sản phẩm ngoài ngành.':`Đã ẩn ${off} sản phẩm ngoài ngành gaming (mỹ phẩm, gia dụng…).`} <button class="lnk" data-act="au_off">${showOff?'Ẩn lại':'Hiện tất cả'}</button></div><div class="grid g4" style="margin-bottom:14px">`);return h}})();
