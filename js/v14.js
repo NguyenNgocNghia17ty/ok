@@ -122,9 +122,6 @@ function pinTab(){const L=pins();if(!L.length)return '<div class="card empty" st
  if(ttTab==='shop')h=h.replace(/<tr><td><b>([^<]+)<\/b><\/td>/g,(m,n)=>{const on=pins().some(p=>p.type==='s'&&p.ref===unesc(n));return `<tr><td><div class="row" style="gap:8px;flex-wrap:nowrap;justify-content:space-between"><b>${n}</b><button class="btn s ${on?'on':''}" data-act="${on?'pin_off':'pin_add'}" data-t="s" data-v="${n}">${on?'✓ Theo dõi':'📌 Theo dõi'}</button></div></td>`});
  return h}})();
 /* tự cập nhật thị trường mỗi tuần (quản trị / marketing, có tiện ích) */
-let _autoMk=false;setInterval(()=>{try{if(_autoMk||!me()||!['admin','mkt'].includes(role())||S.settings.autoMkt===false)return;const last=+local.mktAuto||0;if(Date.now()-last<7*864e5)return;
- if(!(ttOk()||kdOk()))return;_autoMk=true;local.mktAuto=Date.now();saveLocal();toast('Đang tự cập nhật dữ liệu thị trường tuần này (TikToday/Kalodata) ở tab nền…');
- (async()=>{try{if(ttOk())await A.tt_run();if(kdOk())await A.kd_run()}catch(e){}pinSnap()})()}catch(e){}},60000);
 /* cập nhật Kalodata: tìm thêm tên sản phẩm đang ghim */
 (()=>{const o=A.kd_run;A.kd_run=async()=>{const base=ttKw(),pk=pins().filter(p=>p.type==='p').map(p=>String(p.title).split(/\s+/).slice(0,6).join(' ')).filter(Boolean);
  const save0=local.ttKw;local.ttKw=[...base,...pk].slice(0,8);try{await o()}finally{local.ttKw=save0;saveLocal()}pinSnap()}})();
