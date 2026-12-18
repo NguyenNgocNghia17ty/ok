@@ -35,15 +35,17 @@ async function runKw(list,label){if(!auExt())return;AU.q.push({list,label});if(A
   finally{local.ttKw=save0;const m=local.kwDone=local.kwDone||{};j.list.forEach(k=>m[kwKey(k)]=Date.now());Object.keys(m).forEach(k=>{if(Date.now()-m[k]>7*864e5)delete m[k]});saveLocal()}}
  AU.busy=false;AU.kw='';try{pinSnap()}catch(e){}rerender()}
 function searchKw(q,force){q=String(q||'').trim();if(q.length<3||!auExt())return;if(!force&&kwDone(q))return;runKw([q.slice(0,60)],q.slice(0,60))}
+A.au_q=()=>searchKw(ttQ,true);
 A.au_now=()=>{local.mktAuto=Date.now();saveLocal();runKw(ttKw(),'các từ khoá theo dõi')};
 
 /* gõ tìm → 1,5 giây sau tự tìm (nếu dữ liệu đang có ít kết quả); Enter → luôn tìm mới */
-let _auT=null;
+let _auT=null,_auF=null;
 const fewHits=(act,q)=>{q=q.toLowerCase();if(act==='ttq'){const F=ttF.p;return TTD().p.filter(x=>qHit(q,F.title(x)+' '+F.shop(x),x._kw)).length<5}
  return KOCS().filter(x=>(x.h+' '+(x.name||'')+' '+(x.prods||[]).join(' ')).toLowerCase().includes(q)).length<5};
 document.addEventListener('input',ev=>{const e=ev.target;if(!e||!e.dataset)return;const act=e.dataset.act;if(act!=='ttq'&&act!=='kbq')return;
  if(act==='ttq'){ttQ=e.value;ttLim=60}else{kbQ=e.value}
- clearTimeout(_auT);_auT=setTimeout(()=>{rerender();const v=e.value.trim();let few=true;try{few=fewHits(act,v)}catch(x){}if(v.length>=3&&few)searchKw(v)},1500)});
+ clearTimeout(_auF);_auF=setTimeout(()=>rerender(),250);
+ clearTimeout(_auT);_auT=setTimeout(()=>{const v=e.value.trim();let few=true;try{few=fewHits(act,v)}catch(x){}if(v.length>=3&&few)searchKw(v)},1800)});
 document.addEventListener('keydown',ev=>{const e=ev.target;if(ev.key!=='Enter'||!e||!e.dataset||!['ttq','kbq'].includes(e.dataset.act))return;ev.preventDefault();clearTimeout(_auT);
  if(e.dataset.act==='ttq')ttQ=e.value;else kbQ=e.value;rerender();searchKw(e.value,true)});
 
@@ -57,7 +59,7 @@ setTimeout(()=>{try{if(['thi-truong','koc-booking','tinh-gia'].includes(location
 /* gọn thanh nút: thay các nút thủ công bằng thanh "tự cập nhật" */
 (()=>{const fix=(id,re)=>{const P=PAGES[id];if(!P)return;const R=P.render;P.render=a=>{let h=R(a);if(typeof h!=='string')return h;
   h=h.replace(re,autoBar());
-  if(id==='thi-truong'&&ttQ.trim()){const q=esc(ttQ.trim());h=h.replace('<div class="empty">Không có sản phẩm khớp bộ lọc.</div>',`<div class="empty">${AU.busy?`<b>Đang tìm “${q}” trên TikToday & Kalodata…</b><br>Tiến độ % hiện ở góc phải dưới; kết quả tự hiện ở đây khi xong.`:kwDone(ttQ)?`Đã tìm “${q}” trên TikToday & Kalodata nhưng chưa có sản phẩm khớp.<br>Thử từ khoá ngắn hơn (VD tên hãng + loại: “aula chuột”).`:auExt()?`Chưa có “${q}” trong dữ liệu. Nhấn <b>Enter</b> để tìm ngay trên TikToday & Kalodata.`:'Không có sản phẩm khớp.'}</div>`)}
+  if(id==='thi-truong'&&ttQ.trim()){const q=esc(ttQ.trim());h=h.replace('<div class="empty">Không có sản phẩm khớp bộ lọc.</div>',`<div class="empty">${AU.busy?`<b>Đang tìm “${q}” trên TikToday & Kalodata…</b><br>Tiến độ % hiện ở góc phải dưới; kết quả tự hiện ở đây khi xong.`:kwDone(ttQ)?`Đã tìm “${q}” trên TikToday & Kalodata nhưng chưa có sản phẩm khớp.<br>Thử từ khoá ngắn hơn (VD tên hãng + loại: “aula chuột”), hoặc <button class="lnk" data-act="au_q">tìm lại ngay</button>.`:auExt()?`Chưa có “${q}” trong dữ liệu. <button class="btn s a" data-act="au_q">🔍 Tìm “${q}” trên TikToday & Kalodata</button><div class="small mute" style="margin-top:6px">(hoặc nhấn Enter · mở tab nền, mất khoảng 1–2 phút)</div>`:'Không có sản phẩm khớp.'}</div>`)}
   h=h.replace(/(<input placeholder=")Tìm…(" value="[^"]*" data-act="ttq")/,'$1Gõ tên sản phẩm, mẫu, shop… (tự tìm trên TikToday & Kalodata nếu chưa có)$2');
   h=h.replace(/(<input[^>]*data-act="kbq"[^>]*placeholder=")[^"]*"/,'$1Gõ tên KOC hoặc sản phẩm… (tự tìm thêm nếu chưa có)"').replace(/(<input[^>]*placeholder=")[^"]*("[^>]*data-act="kbq")/,'$1Gõ tên KOC hoặc sản phẩm… (tự tìm thêm nếu chưa có)$2');
   return h}};
@@ -79,9 +81,8 @@ setInterval(()=>{try{if(!document.querySelector('.autobar'))return;const k=auExt
 const GAMEV=['ban phim','phim co','keycap','key cap','switch','chuot','mouse','lot chuot','tai nghe','headphone','headset','earbud','gaming','game','tay cam','gamepad','controller','ke tay','hub','micro','webcam','loa ','den led','arm man hinh','gia do man','ban di','mousepad','pad chuot','keyboard','kit ban phim','mach ban phim','stabilizer','cap ban phim','cap xoan','day cap','phu kien may tinh','numpad','macro','esports','rapid trigger','hall effect'];
 let showOff=false;
 const inNiche=x=>{const t=' '+norm(ttF.p.title(x))+' ';if(GAMEV.some(w=>t.includes(w))||(typeof coobeMatch==='function'&&!!coobeMatch(ttF.p.title(x))))return true;
- /* sản phẩm anh tự gõ tìm (VD "áo khoác kaki") luôn hiện, miễn tên sản phẩm thật sự khớp từ khoá đó */
- const def=new Set(ttKw().map(k=>kwKey(k)));const tt=new Set(qTok(t));return (x._kw||[]).some(k=>{if(def.has(kwKey(k)))return false;const w=qTok(k);return w.length&&w.filter(a=>tt.has(a)).length>=Math.ceil(w.length*0.6)})};
-(()=>{const o=TTD;TTD=function(){const D=o.apply(this,arguments);if(showOff||(typeof ttQ==='string'&&ttQ.trim().length>=2&&location.hash.startsWith('#thi-truong')))return D;const k=D.p.length+'_'+(D.at||0);
+ return false};
+(()=>{const o=TTD;window._ttdRaw=()=>o();TTD=function(){const D=o.apply(this,arguments);if(showOff||((typeof ttQ==='string'&&ttQ.trim().length>=2||typeof ttKwSel==='string'&&ttKwSel&&!ttKw().map(kwKey).includes(kwKey(ttKwSel)))&&location.hash.startsWith('#thi-truong')))return D;const k=D.p.length+'_'+(D.at||0);
  if(!window._nicheC||window._nicheC.k!==k){const p=D.p.filter(inNiche);window._nicheC={k,v:Object.assign({},D,{p,off:D.p.length-p.length})}}return window._nicheC.v}})();
 A.au_off=()=>{showOff=!showOff;window._nicheC=null;rerender()};
 (()=>{const P=PAGES['thi-truong'],R=P.render;P.render=a=>{let h=R(a);if(typeof h!=='string')return h;const D=TTD(),off=showOff?o0():(D.off||0);
