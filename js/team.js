@@ -3,14 +3,8 @@
    nhân sự có tên, việc định kỳ giao đúng người, Vận hành sàn (CSKH, đánh giá, khiếu nại ĐVVC, gian hàng, khuyến mại),
    Marketing (xu hướng, nội dung/video, KOC, quảng cáo, livestream), Hoá đơn điện tử
    ========================================================= */
-const TEAM=[
- {name:'Huyền',role:'mua',duty:'Mua hàng 1688/Taobao bên Trung Quốc, quỹ tệ, báo vận đơn, khiếu nại xưởng',pay:'month'},
- {name:'Trà',role:'kho',duty:'Kho vận: in đơn, đóng gói quay video, bàn giao ĐVVC, hàng hoàn; hỗ trợ livestream',pay:'month'},
- {name:'Chương',role:'kho',duty:'Kho vận, kỹ thuật & bảo hành (test mạch/switch, hàn LED/hotswap); vận hành livestream',pay:'month'},
- {name:'Huy',role:'mkt',duty:'Nghiên cứu thị trường (Kalodata, TikToday), kịch bản video, booking KOC',pay:'month'},
- {name:'Đạt',role:'mkt',duty:'Chụp ảnh sản phẩm, thiết kế ảnh bìa, khung khuyến mãi, banner gian hàng',pay:'month'},
- {name:'Windy',role:'mkt',duty:'Quay & dựng video (Sony ZV-E10, GoPro), lưu NAS theo SKU – part-time',pay:'hour'},
- {name:'Hải Dưới',role:'mkt',duty:'Quay & dựng video, lưu NAS theo SKU – part-time',pay:'hour'}];
+/* danh sách nhân sự nằm trong Firestore (Cấu hình → Nhân sự), không ghi trong mã công khai */
+const TEAM=[];
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().trim();
 const byName=n=>S.users.find(u=>norm(u.name)===norm(n)||norm(u.name).split(' ').pop()===norm(n))||S.users.find(u=>norm(u.name).endsWith(norm(n)));
 A.team_seed=()=>{let n=0;TEAM.forEach(t=>{if(byName(t.name))return;S.users.push({id:'st_'+norm(t.name).replace(/\s+/g,'_'),name:t.name,user:'',role:t.role,duty:t.duty,payType:t.pay,noLogin:true,created:Date.now()});n++});
