@@ -8,6 +8,15 @@ tr.loss td{background:light-dark(#fff1f0,#3a1717)}tr.thin td{background:light-da
 .verdict{border-radius:10px;padding:14px;font-size:15px}.verdict.ok{background:light-dark(#e9f9ef,#123321)}.verdict.mid{background:light-dark(#fff6e0,#3a2e12)}.verdict.bad{background:light-dark(#ffeceb,#3a1717)}
 .cfw td,.cfw th{text-align:right}.cfw td:first-child,.cfw th:first-child{text-align:left}.cfw tr.tot td{font-weight:700;border-top:2px solid var(--line)}
 .sug{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px;white-space:pre-wrap;font-size:14px}
+.ttp td{vertical-align:top}.ttpc{display:flex;gap:10px;min-width:260px;max-width:440px}.ttpc img,.ttpc>i{width:48px;height:48px;border-radius:8px;object-fit:cover;flex:none;background:var(--soft)}
+.pt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink);font-weight:600;text-decoration:none;line-height:1.35;margin-bottom:2px}.pt:hover{color:var(--brand);text-decoration:underline}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.nw{white-space:nowrap}
+.acts{display:flex;flex-direction:column;gap:4px;width:170px;margin-left:auto}.acts2{display:flex;gap:4px}.acts2 .btn{flex:1;padding-left:4px;padding-right:4px;white-space:nowrap;justify-content:center}.acts>.btn{justify-content:center}
+.btn.on{background:light-dark(#e8f2ff,#16304d)!important;color:var(--brand)!important;border-color:var(--brand)!important}
+.lnk{background:none;border:0;padding:3px 0 0;color:var(--brand);cursor:pointer;font-size:12px;font-weight:600}.lnk:hover{text-decoration:underline}
+@media(max-width:1500px){#view th{padding:8px 7px;white-space:normal;line-height:1.25}#view td{padding:9px 7px}}
+#view .scroll{position:relative}#view .scroll>table th:first-child,#view .scroll>table td:first-child{position:sticky;left:0;z-index:2;background:var(--card)}#view .scroll>table thead th:first-child{z-index:3}
+#view tr.loss td:first-child,#view tr.thin td:first-child{background:inherit}
 .spark{display:inline-flex;gap:2px;align-items:flex-end;height:22px;vertical-align:middle}.spark i{display:block;width:5px;background:var(--brand);border-radius:1px;opacity:.75}
 `;document.head.appendChild(st)})();
 
@@ -99,6 +108,8 @@ function pinSnap(){if(!['admin','mkt'].includes(role()))return;let ch=false;cons
 A.pin_add=e=>{const t=e.dataset.t,ref=e.dataset.v;if(pins().some(p=>p.type===t&&String(p.ref)===String(ref)))return toast('Đang theo dõi rồi');
  let title=ref;if(t==='p'){const x=TTD().p.find(y=>String(y.id)===String(ref));title=x?ttF.p.title(x).slice(0,120):ref}
  S.mk.push({id:uid(),kind:'pin',type:t,ref:String(ref),title:'' +title,snaps:[],created:Date.now(),by:authUid});pinSnap();refresh();toast('Đã ghim theo dõi')};
+const unesc=t=>{const d=document.createElement('textarea');d.innerHTML=t;return d.value};
+A.pin_off=e=>{const p=pins().find(p=>p.type===e.dataset.t&&String(p.ref)===String(e.dataset.v));if(p){S.mk=S.mk.filter(x=>x.id!==p.id);refresh();toast('Đã bỏ theo dõi')}};
 A.pin_del=e=>{if(!confirm('Bỏ theo dõi?'))return;S.mk=S.mk.filter(x=>x.id!==e.dataset.id);refresh()};
 const spark=(a,f)=>{const v=a.map(f).filter(x=>x!=null);if(v.length<2)return '';const mx=Math.max(...v)||1;return `<span class="spark">${v.map(x=>`<i style="height:${Math.max(2,Math.round(x/mx*22))}px"></i>`).join('')}</span>`};
 function pinTab(){const L=pins();if(!L.length)return '<div class="card empty" style="text-align:left;line-height:1.8"><b>Chưa ghim đối thủ nào.</b><br>Ở tab Sản phẩm bán chạy bấm <b>📌</b> để ghim sản phẩm, ở tab Đối thủ bấm <b>📌 Theo dõi shop</b>. App lưu số liệu mỗi lần cập nhật (tự cập nhật hằng tuần), báo khi đối thủ giảm giá ≥5% hoặc bán tăng ≥30%.</div>';
@@ -108,8 +119,7 @@ function pinTab(){const L=pins();if(!L.length)return '<div class="card empty" st
 (()=>{const P=PAGES['thi-truong'],R=P.render;P.render=a=>{if(a==='pin')ttTab='pin';let h=R(a);if(typeof h!=='string')return h;
  h=h.replace(/(\['vid','Video bán hàng',\d+\]|data-act="tt_tab" data-v="vid"[^>]*>[^<]*(?:<span[^>]*>\d+<\/span>)?<\/button>)/,m=>m+`<button data-act="tt_tab" data-v="pin" class="${ttTab==='pin'?'on':''}">📌 Đối thủ theo dõi <span class="n">${pins().length}</span></button>`);
  if(ttTab==='pin'){h=h.replace(/(<div class="card" style="border-radius:0 0 8px 8px;margin-bottom:12px">[\s\S]*?<\/div><\/div>)[\s\S]*$/,'$1'+pinTab())}
- h=h.replace(/<button class="btn s" data-act="tt_trend" data-id="([^"]+)"/g,(m,id)=>`<button class="btn s g" data-act="pc_from" data-id="${id}" title="Tính giá nhập so với sản phẩm này">Tính giá</button><button class="btn s g" data-act="pin_add" data-t="p" data-v="${id}" title="Ghim theo dõi">📌</button>`+m);
- if(ttTab==='shop')h=h.replace(/<tr><td><b>([^<]+)<\/b><\/td>/g,(m,n)=>`<tr><td><b>${n}</b> <button class="btn s g" data-act="pin_add" data-t="s" data-v="${n}">📌 Theo dõi shop</button></td>`);
+ if(ttTab==='shop')h=h.replace(/<tr><td><b>([^<]+)<\/b><\/td>/g,(m,n)=>{const on=pins().some(p=>p.type==='s'&&p.ref===unesc(n));return `<tr><td><div class="row" style="gap:8px;flex-wrap:nowrap;justify-content:space-between"><b>${n}</b><button class="btn s ${on?'on':''}" data-act="${on?'pin_off':'pin_add'}" data-t="s" data-v="${n}">${on?'✓ Theo dõi':'📌 Theo dõi'}</button></div></td>`});
  return h}})();
 /* tự cập nhật thị trường mỗi tuần (quản trị / marketing, có tiện ích) */
 let _autoMk=false;setInterval(()=>{try{if(_autoMk||!me()||!['admin','mkt'].includes(role())||S.settings.autoMkt===false)return;const last=+local.mktAuto||0;if(Date.now()-last<7*864e5)return;
