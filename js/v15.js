@@ -71,3 +71,17 @@ setInterval(()=>{try{if(!me()||!['admin','mkt'].includes(role())||AU.busy||!auEx
 /* dán link 1688 / Taobao vào ô trên cùng → tự bấm Xem */
 document.addEventListener('paste',ev=>{const e=ev.target;if(!e||e.name!=='u'||!e.closest('form[data-form="paste"]'))return;
  setTimeout(()=>{if(/https?:\/\/\S*(1688|taobao|tmall)\./i.test(e.value)){const f=e.closest('form');f.requestSubmit?f.requestSubmit():f.querySelector('button').click()}},60)});
+
+/* hiện trạng thái tiện ích đúng sau khi tiện ích báo phiên bản */
+setInterval(()=>{try{if(!document.querySelector('.autobar'))return;const k=auExt()+'|'+AU.busy;if(k!==window._auLast){window._auLast=k;auPaint()}}catch(e){}},1500);
+
+/* lọc sản phẩm ngoài ngành (Kalodata đôi khi trả về hàng mỹ phẩm, gia dụng…) */
+const GAMEV=['ban phim','phim co','keycap','key cap','switch','chuot','mouse','lot chuot','tai nghe','headphone','headset','earbud','gaming','game','tay cam','gamepad','controller','ke tay','hub','micro','webcam','loa ','den led','arm man hinh','gia do man','ban di','mousepad','pad chuot','keyboard','kit ban phim','mach ban phim','stabilizer','cap ban phim','cap xoan','day cap','phu kien may tinh','numpad','macro','esports','rapid trigger','hall effect'];
+let showOff=false;
+const inNiche=x=>{const t=' '+norm(ttF.p.title(x))+' ';return GAMEV.some(w=>t.includes(w))||(typeof coobeMatch==='function'&&!!coobeMatch(ttF.p.title(x)))};
+(()=>{const o=TTD;TTD=function(){const D=o.apply(this,arguments);if(showOff)return D;const k=D.p.length+'_'+(D.at||0);
+ if(!window._nicheC||window._nicheC.k!==k){const p=D.p.filter(inNiche);window._nicheC={k,v:Object.assign({},D,{p,off:D.p.length-p.length})}}return window._nicheC.v}})();
+A.au_off=()=>{showOff=!showOff;window._nicheC=null;rerender()};
+(()=>{const P=PAGES['thi-truong'],R=P.render;P.render=a=>{let h=R(a);if(typeof h!=='string')return h;const D=TTD(),off=showOff?o0():D.off||0;
+ function o0(){return 0}
+ if(off||showOff)h=h.replace('<div class="grid g4" style="margin-bottom:14px">',`<div class="small mute" style="margin:-4px 0 10px">${showOff?'Đang hiện cả sản phẩm ngoài ngành.':`Đã ẩn ${off} sản phẩm ngoài ngành gaming (mỹ phẩm, gia dụng…).`} <button class="lnk" data-act="au_off">${showOff?'Ẩn lại':'Hiện tất cả'}</button></div><div class="grid g4" style="margin-bottom:14px">`);return h}})();
