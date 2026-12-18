@@ -27,7 +27,7 @@ const roleNotif=n=>String(n.userId||'').startsWith('role:');
 
 /* ---------- 2. nhận dữ liệu: lọc ký tự, truy vấn đúng quyền ---------- */
 ['luong'].forEach(c=>{if(!COLS.includes(c))COLS.push(c);S[c]=[]});
-const SP_PUBLIC=['orders','prods','rets','agg','lock','tt'];
+const SP_PUBLIC=['orders','prods','rets','agg','lock','tt','kd'];
 listen=function(c,key,q){parts[c]=parts[c]||{};const lk=c+':'+key;loaded[lk]=false;const col=x=>DB.collection(x);
  if(c==='sp'&&key==='x'&&roleNow!=='admin')q=col('sp').where('ds','in',SP_PUBLIC);
  if(c==='mk'&&key==='x'&&!['admin','mua'].includes(roleNow))q=col('mk').where('kind','!=','pay');
