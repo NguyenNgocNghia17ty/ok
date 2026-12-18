@@ -81,7 +81,7 @@ A.texport=e=>{const t=window._tbl[e.dataset.t];if(!t)return;const C=t.cols.filte
 const xbtn=id=>`<button class="btn s" data-act="texport" data-t="${id}">${svg('down')}Xuất Excel</button>`;
 
 /* ---------- Excel đẹp (tiêu đề, khung, màu, định dạng số, cố định dòng đầu, lọc) ---------- */
-let _xl;const loadXL=()=>_xl||(_xl=new Promise((res,rej)=>{if(window.ExcelJS)return res();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';s.onload=res;s.onerror=()=>{_xl=null;rej()};document.head.append(s)}));
+let _xl;const loadXL=()=>_xl||(_xl=new Promise((res,rej)=>{if(window.ExcelJS)return res();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';s.integrity='sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz';s.crossOrigin='anonymous';s.onload=res;s.onerror=()=>{_xl=null;rej()};document.head.append(s)}));
 const _xlsxOut=xlsxOut;
 xlsxOut=async function(name,rows,cols,opt={}){if(!rows||!rows.length)return toast('Không có dữ liệu để xuất',true);
  try{await loadXL()}catch(e){return _xlsxOut(name,rows,cols)}
@@ -264,33 +264,12 @@ A.acc_edit=e=>{const k=e.dataset.v,ac=acct(k),p=[...PLATS,...TOOLS].find(x=>x.k=
   if(/m[aậ]t kh[aẩ]u|pass/i.test(d.login+' '+d.note)&&!confirm('Có vẻ bạn đang ghi mật khẩu – không nên lưu mật khẩu trong app. Vẫn lưu?'))return;
   S.settings.accts=Object.assign({},S.settings.accts||{},{[k]:{shop:d.shop,login:d.login,owner:d.owner,url:d.url,note:d.note}});closeModal();refresh();toast('Đã lưu')},'Lưu')};
 
-/* ---------- TÀI KHOẢN CHO CẢ ĐỘI: tên + 2026, mật khẩu mặc định 123456 ---------- */
-const DEF_PW='123456';
-const ACC=()=>[{name:'Nguyễn Trí Thái Hà',user:'ha2026',role:'admin',self:true,duty:'Quản lý – toàn quyền'},...TEAM.map(t=>({name:t.name,user:norm(t.name).replace(/[^a-z0-9]/g,'')+'2026',role:t.role,duty:t.duty,pay:t.pay}))];
-const accOf=a=>S.users.find(u=>u.user===a.user&&!u.noLogin);
-function accCard(){if(!isAdmin())return '';const L=ACC();const miss=L.filter(a=>!accOf(a)).length;
- return `<div class="card" style="margin-bottom:16px"><div class="row" style="margin-bottom:8px"><h3 class="grow">Tài khoản đăng nhập cho cả đội</h3>${miss?`<button class="btn a" data-act="acc_all">Tạo ${miss} tài khoản còn thiếu</button>`:'<span class="pill gr">Đủ tài khoản</span>'}</div>
- <p class="small mute" style="margin-bottom:8px">Tên đăng nhập = tên không dấu + 2026. Mật khẩu ban đầu <b>${DEF_PW}</b> – mỗi người đăng nhập xong sẽ được nhắc đổi mật khẩu. Việc, chấm công, lương đang giao cho người đó sẽ tự chuyển sang tài khoản mới.</p>
- <div class="scroll"><table class="acc"><thead><tr><th>Người</th><th>Tên đăng nhập</th><th>Quyền</th><th>Phụ trách</th><th>Trạng thái</th></tr></thead><tbody>${L.map(a=>{const u=accOf(a);return `<tr><td><b>${esc(a.name)}</b></td><td><code>${a.user}</code></td><td>${ROLE[a.role]||a.role}${a.role==='admin'?' – cao nhất':''}</td><td class="small">${esc(a.duty||'')}</td><td>${u?(u.mustPwd?'<span class="pill y">Chưa đổi mật khẩu</span>':'<span class="pill gr">Đang dùng</span>'):'<span class="pill g">Chưa tạo</span>'}</td></tr>`}).join('')}</tbody></table></div></div>`}
-A.acc_all=async e=>{if(!isAdmin())return;const todo=ACC().filter(a=>!accOf(a));if(!todo.length)return toast('Cả đội đã có tài khoản');
- if(e)e.disabled=true;const app2=window._app2||(window._app2=firebase.initializeApp(FB_CFG,'second')),au=app2.auth(),ok=[],bad=[];
- for(const a of todo){toast('Đang tạo @'+a.user+'…');let uid;
-  try{uid=(await au.createUserWithEmailAndPassword(emailOf(a.user),DEF_PW)).user.uid}
-  catch(err){if(err.code==='auth/email-already-in-use'){try{uid=(await au.signInWithEmailAndPassword(emailOf(a.user),DEF_PW)).user.uid}catch(e2){bad.push(a.user+': đã tồn tại nhưng mật khẩu đã đổi');continue}}else{bad.push(a.user+': '+(err.code||err.message));continue}}
-  try{await au.signOut()}catch(x){}
-  const old=a.self?me():(S.users.find(u=>u.noLogin&&norm(u.name)===norm(a.name))||S.users.find(u=>u.noLogin&&byName(a.name)&&u.id===byName(a.name).id));
-  const nu=Object.assign({},old||{},{id:uid,role:a.role,name:a.self?(old&&old.name)||a.name:a.name,user:a.user,duty:(old&&old.duty)||a.duty||'',payType:(old&&old.payType)||a.pay||'month',created:Date.now(),mustPwd:true});delete nu.noLogin;delete nu.locked;
-  if(old&&old.id!==uid){const from=old.id;S.tasks.forEach(t=>{if(t.assignee===from)t.assignee=uid});S.tpls.forEach(t=>{if(t.assignee===from)t.assignee=uid});S.ts.forEach(x=>{if(x.userId===from)x.userId=uid});S.mk.forEach(x=>Object.keys(x).forEach(k=>{if(x[k]===from&&k!=='id')x[k]=uid}));S.cs.forEach(x=>{if(x.owner===from)x.owner=uid});
-   if(a.self)old.name=(old.name||'').replace(/ \(tài khoản cũ\)$/,'')+' (tài khoản cũ)';else S.users=S.users.filter(u=>u.id!==from)}
-  S.users=S.users.filter(u=>u.id!==uid);S.users.push(nu);ok.push(a)}
- refresh();
- modal('Đã tạo tài khoản',`${ok.length?`<p>Đã tạo <b>${ok.length}</b> tài khoản, mật khẩu ban đầu <b>${DEF_PW}</b>:</p><table><tbody>${ok.map(a=>`<tr><td>${esc(a.name)}</td><td><code>${a.user}</code></td><td>${ROLE[a.role]}</td></tr>`).join('')}</tbody></table>`:''}${bad.length?`<div class="note" style="margin-top:10px">Chưa tạo được: ${bad.map(esc).join('<br>')}</div>`:''}<p class="small mute" style="margin-top:10px">Gửi link <b>${location.origin+location.pathname}</b> cho từng người. Đăng nhập bằng tên đăng nhập (vd <code>huyen2026</code>) và mật khẩu ${DEF_PW}, sau đó đổi mật khẩu ở "Tài khoản của tôi".${ok.some(a=>a.self)?' Bạn hãy đăng xuất rồi đăng nhập lại bằng <code>ha2026</code>.':''}</p>`,null,'',{})};
-(()=>{const P=PAGES['nhan-su'],R=P.render;P.render=a=>accCard()+R(a)})();
-/* màn hình đăng nhập: gợi ý tên đăng nhập */
-(()=>{const o=loginView;loginView=function(){return o().replace('<form data-form="login">','<form data-form="login"><p class="small mute" style="margin:-8px 0 14px">Tên đăng nhập là tên không dấu + 2026, ví dụ <b>huyen2026</b>.</p>')}})();
-/* nhắc đổi mật khẩu mặc định */
-(()=>{const o=shell;shell=function(){const h=o(),u=me();return u&&u.mustPwd?h.replace('<main id="view">',`<div class="pwdwarn">🔒 Bạn đang dùng mật khẩu mặc định <b>${DEF_PW}</b>. <a href="#toi">Đổi mật khẩu ngay ›</a></div><main id="view">`):h}})();
-F.pwd=(d,f)=>authDo(async()=>{const u=AUTH.currentUser;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,d.old));await u.updatePassword(d.p);f.reset();const m=me();if(m&&m.mustPwd){m.mustPwd=false;refresh()}document.querySelector('.pwdwarn')?.remove();toast('Đã đổi mật khẩu')});
+/* ---------- TÀI KHOẢN CẢ ĐỘI: mỗi người một tài khoản, mật khẩu tạm ngẫu nhiên, bắt đổi khi đăng nhập lần đầu ---------- */
+function accCard(){if(!isAdmin())return '';const L=S.users.filter(u=>ROLES.includes(u.role)&&!u.noLogin).sort((a,b)=>(a.locked?1:0)-(b.locked?1:0)||String(a.name).localeCompare(String(b.name),'vi'));
+ return `<div class="card" style="margin-bottom:16px"><div class="row" style="margin-bottom:8px"><h3 class="grow">Tài khoản đăng nhập</h3><button class="btn a" data-act="u_new">+ Tạo tài khoản</button></div>
+ <p class="small mute" style="margin-bottom:8px">Tài khoản mới nhận mật khẩu tạm ngẫu nhiên; lần đầu đăng nhập phải đặt mật khẩu riêng. Quên mật khẩu: tạo tài khoản mới rồi khoá tài khoản cũ.</p>
+ <div class="scroll"><table class="acc"><thead><tr><th>Người</th><th>Tên đăng nhập</th><th>Quyền</th><th>Trạng thái</th></tr></thead><tbody>${L.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td><code>${esc(u.user||'')}</code></td><td>${ROLE[u.role]||esc(u.role)}</td><td>${u.locked?'<span class="pill g">Đã khoá</span>':u.mustPwd?'<span class="pill y">Chưa đổi mật khẩu tạm</span>':'<span class="pill gr">Đang dùng</span>'}</td></tr>`).join('')}</tbody></table></div></div>`}
+
 
 /* ---------- menu: thêm Kênh bán hàng, Báo cáo nhiều mục ---------- */
 (()=>{const i=NAV.findIndex(x=>x[2]==='khach-hang');if(i>=0)NAV.splice(i+1,0,['Kênh bán hàng & tài khoản','cart','kenh']);
