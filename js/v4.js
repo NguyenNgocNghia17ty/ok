@@ -22,8 +22,8 @@ const CHVN={Shopee:'Shopee',Tiktokshop:'TikTok Shop',Lazada:'Lazada',POS:'Tại 
 const chv=c=>CHVN[c]||c;const chc=c=>CHCOL[c]||'#9aa5b1';
 const RK=['net','gross','disc','ret','ord','qty','gp','cost','ship','mkt','op','cus'];
 function REP(){const docs=S.sp.filter(d=>d.ds==='rep'),k=docs.map(d=>d.id+d.at).join('|');if(spCache._rep&&spCache._rep.k===k)return spCache._rep.v;
- const v={d:[],s7:[],s30:[],s90:[],city:[],fee:[],br:[],ct:[],h:Array.from({length:24},()=>[0,0]),w:Array.from({length:7},()=>[0,0]),at:0,ok:false};
- docs.forEach(d=>{try{JSON.parse(d.j).forEach(r=>{v.ok=true;v.at=Math.max(v.at,r.at||0);['d','s7','s30','s90','city','fee','br','ct'].forEach(k=>(r[k]||[]).forEach(x=>v[k].push(x)));
+ const v={d:[],s7:[],s30:[],s90:[],city:[],fee:[],br:[],ct:[],sc30:[],rc30:[],rr:[],h:Array.from({length:24},()=>[0,0]),w:Array.from({length:7},()=>[0,0]),at:0,ok:false};
+ docs.forEach(d=>{try{JSON.parse(d.j).forEach(r=>{v.ok=true;v.at=Math.max(v.at,r.at||0);['d','s7','s30','s90','city','fee','br','ct','sc30','rc30','rr'].forEach(k=>(r[k]||[]).forEach(x=>v[k].push(x)));
   if(r.hr&&r.hr.h){r.hr.h.forEach((x,i)=>{v.h[i][0]+=x[0];v.h[i][1]+=x[1]});r.hr.w.forEach((x,i)=>{v.w[i][0]+=x[0];v.w[i][1]+=x[1]})}})}catch(e){}});
  const m={};v.city.forEach(r=>{const x=m[r[0]]=m[r[0]]||[r[0],0,0,0];x[1]+=+r[1]||0;x[2]+=+r[2]||0;x[3]+=+r[3]||0});v.city=Object.values(m).sort((a,b)=>b[1]-a[1]);
  spCache._rep={k,v};return v}
