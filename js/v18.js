@@ -62,7 +62,7 @@ function pnlMonth(m){const R=REP(),rows=R.d.filter(r=>r[0].startsWith(m)),s=rsum
  const C=CASH(),opex={};if(C.ok)C.rows.filter(r=>r.d&&r.d.startsWith(m)&&r.sign<0&&+r.counted===1).forEach(r=>{const k=r.reason||'Chi khác';opex[k]=(opex[k]||0)+r.amt});
  S.cash.filter(c=>c.date&&c.date.startsWith(m)&&c.amt<0&&!c.settle).forEach(c=>{const k=(c.cat||'Khác')+' (ghi trong app)';opex[k]=(opex[k]||0)-c.amt});
  const net=p.rev!=null?+p.rev:s.net,cost=p.cogs!=null?+p.cogs:s.cost,mkt=p.fee!=null?+p.fee:s.mkt,ship=s.ship;
- const ads=p.ads!=null?+p.ads:sum(mkList('ads').filter(x=>String(x.date||'').startsWith(m)),x=>+x.cost||0);
+ const mEnd=ymd(new Date(+m.slice(0,4),+m.slice(5,7),0).getTime()),ads=p.ads!=null?+p.ads:(typeof adsIn==='function'?adsIn(m+'-01',mEnd):sum(mkList('ads').filter(x=>String(x.date||'').startsWith(m)),x=>+x.cost||0));
  const koc=p.koc!=null?+p.koc:sum(books().filter(b=>b.created&&ym(b.created)===m),b=>(+b.fee||0)+(+b.scost||0));
  const y=ytdRev(m),over=y.net>tx.thr||(y.months?y.net/y.months*12>tx.thr:false);
  const taxPlat=tx.inPnl?plat*tx.rate/100:0,taxOff=over?Math.max(0,off)*tx.rate/100:0,other=+p.other||0;
